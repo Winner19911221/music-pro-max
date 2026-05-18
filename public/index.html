@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Music Pro Max Auth</title>
+
+<style>
+body { font-family:Arial; background:#111; color:white; text-align:center; }
+input, button { padding:10px; margin:5px; }
+.card { background:#222; margin:10px; padding:10px; }
+</style>
+</head>
+
+<body>
+
+<h1>🔐 MUSIC PRO MAX LOGIN</h1>
+
+<div id="auth">
+    <input id="user" placeholder="Usuario">
+    <input id="pass" type="password" placeholder="Contraseña">
+
+    <button onclick="register()">Registrar</button>
+    <button onclick="login()">Login</button>
+</div>
+
+<div id="app" style="display:none">
+
+<h2>🎧 App activa</h2>
+
+<input id="q">
+<button onclick="search()">Buscar</button>
+<button onclick="recommend()">🤖 IA</button>
+
+<div id="results"></div>
+<div id="player"></div>
+
+</div>
+
+<script>
+let token = null;
+
+// 🟢 REGISTER
+async function register(){
+    await fetch("/register",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            username: user.value,
+            password: pass.value
+        })
+    });
+
+    alert("Usuario creado");
+}
+
+// 🔐 LOGIN
+async function login(){
+    const res = await fetch("/login",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            username: user.value,
+            password: pass.value
+        })
+    });
+
+    const data = await res.json();
+
+    if(data.token){
+        token = data.token;
+        document.getElementById("auth").style.display="none";
+        document.getElementById("app").style.display="block";
+    } else {
+        alert(data.error);
+    }
+}
+
+// 🔎 SEARCH
+async function search(){
+    const res = await fetch("/search?q="+q.value);
+    const data = await res.json();
+
+    show(data);
+}
+
+// 🤖 IA
+async function recommend(){
+    const res = await fetch("/recommend",{
+        headers:{ Authorization: token }
+    });
+
+    const data = await res.json();
+    show(data);
+}
+
+// 📺 SHOW
+function show(data){
+    const div = document.getElementById("results");
+    div.innerHTML="";
+
+    data.forEach(v=>{
+        div.innerHTML += `
+        <div class="card">
+            <img src="${v.thumbnail}" width="100%">
+            <h3>${v.title}</h3>
+            <button onclick="play('${v.id}','${v.title}')">▶</button>
+        </div>`;
+    });
+}
+
+// ▶ PLAY
+function play(id,title){
+    document.getElementById("player").innerHTML=`
+    <iframe width="90%" height="250"
+    src="https://www.youtube.com/embed/${id}?autoplay=1"
+    allow="autoplay"></iframe>`;
+
+    fetch("/play",{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json",
+            "Authorization": token
+        },
+        body:JSON.stringify({song:{id,title}})
+    });
+}
+</script>
+
+</body>
+</html>
